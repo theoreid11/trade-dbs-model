@@ -1,5 +1,4 @@
-# Use an official Python runtime as a parent image
-FROM python:3.11.5
+FROM us-central1-docker.pkg.dev/webb-store/images/infrastructure/docker-python3.10:20230514
 
 # Set the working directory in the container
 WORKDIR /code
