@@ -37,6 +37,6 @@ def get_data():
         """
         query_job = client.query(query)
         rows = query_job.result()
-        return = [dict(row) for row in rows]
+        return [dict(row) for row in rows]
     except Exception as e:
         return {"error": str(e)}
