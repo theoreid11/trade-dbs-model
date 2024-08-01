@@ -6,6 +6,7 @@ from app.data.trade_DBS import TradeDBS
 
 app = FastAPI()
 
+client = bigquery.Client()
 
 
 data_name = "trades.csv"
@@ -22,15 +23,20 @@ def health_check():
 @app.post("/cluster")
 def get_user_clusters(data: DataFilePath):
     try:
-        client = bigquery.Client()
+       
+        trade_clustering = TradeDBS(datafile)
+        result = trade_clustering.fit_model()
+        return result
+    except Exception as e:
+        return {"error": str(e)}
+@app.get("/get-data")
+def get_data():
+    try:
         query = """
         select * from `metrics.eventMetricsItemCreation1` where reason = 'trade' and timestamp > CURRENT_TIMESTAMP() - INTERVAL 7 DAY
         """
         query_job = client.query(query)
         rows = query_job.result()
-        data = [dict(row) for row in rows]
-        trade_clustering = TradeDBS(datafile)
-        result = trade_clustering.fit_model()
-        return result
+        return = [dict(row) for row in rows]
     except Exception as e:
         return {"error": str(e)}
