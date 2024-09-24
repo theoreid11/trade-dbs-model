@@ -11,8 +11,13 @@ RUN pip install --no-cache-dir --upgrade -r /code/requirements.txt
 
 
 # Define environment variable
+ENV GOOGLE_CLOUD_PROJECT=your-project-id
+
 #ENV PYTHONPATH "${PYTHONPATH}:/code/app/data"
 COPY ./app/ /code/app/
+COPY ./start.sh /code/start.sh
 
+EXPOSE 80
+EXPOSE 8501
 # Run app.py when the container launches
-CMD ["fastapi","run","app/main.py","--port","80"]
+CMD ["/bin/bash", "/code/start.sh"]

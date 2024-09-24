@@ -5,8 +5,8 @@ from google.cloud import bigquery
 from app.data.trade_DBS import TradeDBS
 
 app = FastAPI()
-
-client = bigquery.Client()
+project_id = 'webb-dev'
+client = bigquery.Client(project=project_id)
 
 
 data_name = "trades.csv"
@@ -29,6 +29,7 @@ def get_user_clusters(data: DataFilePath):
         return result
     except Exception as e:
         return {"error": str(e)}
+
 @app.get("/get-data")
 def get_data():
     try:

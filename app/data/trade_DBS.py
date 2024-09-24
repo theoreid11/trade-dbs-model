@@ -27,11 +27,13 @@ class TradeDBS:
         self.merged_df = created.merge(reduced, left_index=True, right_index=True, how='outer').fillna(0)
         self.merged_df = self.merged_df.reset_index()
 
+    
     def perform_pca(self, n_components=50):
         scaler = StandardScaler()
         data_scaled = scaler.fit_transform(self.merged_df.drop(columns=['index']))
-        pca = PCA(n_components=n_components)
-        pca.fit(data_scaled)
+        self.pca = PCA(n_components=n_components)
+        self.principal_components = self.pca.fit_transform(data_scaled)
+        return self.pca
         """eigenvalues = pca.explained_variance_
         
         # Parallel Analysis
@@ -55,8 +57,6 @@ class TradeDBS:
 
         # Perform PCA with the optimal number of components
         pca = PCA(n_components=n_components_to_keep)"""
-        self.principal_components = pca.fit_transform(data_scaled)
-        return pca
 
 
     def determine_optimal_eps(self):
@@ -103,3 +103,49 @@ class TradeDBS:
         cluster_mapping = self.get_cluster_mapping()
         outliers = self.get_outliers(dbscan)
         return {"clusters": cluster_mapping, "outliers": outliers}
+    
+    def feature_importance(self):
+        # Calculate feature-wise differences between outliers and the core points
+        core_points = self.principal_components[self.clusters != -1]  # Non-outliers
+        outliers = self.principal_components[self.clusters == -1]    # Outliers
+
+        # For each outlier, find the closest core point and compute feature-wise differences
+        feature_importance = []
+        for outlier in outliers:
+            differences = np.abs(core_points - outlier)
+            mean_difference = np.mean(differences, axis=0)
+            feature_importance.append(mean_difference)
+
+        # Convert to DataFrame for better visualization
+        feature_importance_df = pd.DataFrame(feature_importance, columns=[f"PC{i+1}" for i in range(core_points.shape[1])])
+
+        # You can now examine the feature importance for each outlier
+        print(feature_importance_df)
+        
+        
+    def deconstruct_pca(self, pc_indices):
+        """
+        Deconstruct selected principal components back into the original feature space.
+
+        Parameters:
+        - pc_indices: List of integers representing which PCs (e.g., [0, 1] for PC1, PC2) to use for reconstruction.
+
+        Returns:
+        - DataFrame containing the reconstructed data in the original feature space.
+        """
+        # Check if the PCA model has been fit
+        if self.pca is None:
+            raise ValueError("PCA has not been performed yet. Run `perform_pca` first.")
+        
+        # Create a zero matrix for the inverse transformation, only fill the selected PCs
+        selected_pcs = np.zeros_like(self.principal_components)
+        selected_pcs[:, pc_indices] = self.principal_components[:, pc_indices]
+        
+        # Inverse transform to get data back in the original feature space
+        reconstructed_data = self.pca.inverse_transform(selected_pcs)
+        
+        # Convert the reconstructed data back to a DataFrame for easier interpretation
+        original_space_df = pd.DataFrame(reconstructed_data, columns=self.merged_df.columns[1:])  # Skip 'index' column
+        
+        return original_space_df
+

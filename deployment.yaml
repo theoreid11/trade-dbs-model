@@ -1,0 +1,34 @@
+# deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: trading-model-deployment
+  labels:
+    app: trading-model
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: trading-model
+  template:
+    metadata:
+      labels:
+        app: trading-model
+    spec:
+      containers:
+      - name: trading-model-app
+        image: gcr.io/webb-dev/trading-model-app:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 80
+        - containerPort: 8501
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        env:
+        - name: GOOGLE_CLOUD_PROJECT
+          value: "webb-dev"  
