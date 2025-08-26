@@ -5,7 +5,7 @@ import requests
 import pandas as pd
 
 # Set the base URL of your FastAPI app
-BASE_URL = "http://trading-model-service:80"  #test locally
+BASE_URL = "http://127.0.0.1:8000"  #test locally
 st.title("Trading Model - Cluster Analysis")
 
 # Health Check

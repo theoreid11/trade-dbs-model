@@ -1,21 +1,24 @@
 from fastapi import FastAPI, Query
 from pydantic import BaseModel
+import pandas as pd
 from google.cloud import bigquery
 
 from app.data.trade_DBS import TradeDBS
+from app.data.session_DBS import SessionDBS  # <-- Add this import
+
 
 app = FastAPI()
-project_id = 'webb-dev'
-client = bigquery.Client(project=project_id)
 
+data_name = "trades_aug.csv"
+datafile = "app/data/" + data_name
+session_datafile = "app/data/sessionData.csv"  # <-- Add this line
 
-data_name = "trades.csv"
-datafile = "app/data/"+data_name
 class DataFilePath(BaseModel):
     datafile: str
-trade_DBS =TradeDBS(datafile)
 
-app = FastAPI()
+trade_DBS = TradeDBS(datafile)
+session_DBS = SessionDBS(session_datafile)  # <-- Add this line
+§
 @app.get("/")
 def health_check():
     return {'health_check': 'ok'}
@@ -23,7 +26,6 @@ def health_check():
 @app.post("/cluster")
 def get_user_clusters(data: DataFilePath):
     try:
-       
         trade_clustering = TradeDBS(datafile)
         result = trade_clustering.fit_model()
         return result
@@ -33,11 +35,8 @@ def get_user_clusters(data: DataFilePath):
 @app.get("/get-data")
 def get_data():
     try:
-        query = """
-        select * from `metrics.eventMetricsItemCreation1` where reason = 'trade' and timestamp > CURRENT_TIMESTAMP() - INTERVAL 7 DAY
-        """
-        query_job = client.query(query)
-        rows = query_job.result()
-        return [dict(row) for row in rows]
+        # Read data from CSV file
+        df = pd.read_csv(datafile)
+        return df.to_dict(orient='records')
     except Exception as e:
         return {"error": str(e)}
